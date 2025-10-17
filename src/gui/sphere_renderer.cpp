@@ -192,10 +192,23 @@ void SphereRenderer::initialize(const char* shaderDir) {
     std::string vertPath = std::string(shaderDir) + "/sphere.vert";
     std::string fragPath = std::string(shaderDir) + "/sphere.frag";
     
+    // Save paths for hot-reload
+    vertexShaderPath_ = vertPath;
+    fragmentShaderPath_ = fragPath;
+    
     shaderProgram_ = loadShaderProgram(vertPath.c_str(), fragPath.c_str());
     
     if (shaderProgram_ == 0) {
         std::cerr << "Failed to load sphere shaders" << std::endl;
+    }
+    
+    // Save initial modification times
+    namespace fs = std::filesystem;
+    try {
+        vertLastModified_ = fs::last_write_time(vertPath);
+        fragLastModified_ = fs::last_write_time(fragPath);
+    } catch (const std::exception& e) {
+        std::cerr << "Warning: Could not get shader file times: " << e.what() << std::endl;
     }
 
     std::cout << "SphereRenderer initialized: " 
@@ -221,6 +234,41 @@ void SphereRenderer::render(const glm::mat4& viewProjection, const glm::mat4& mo
     glBindVertexArray(vao_);
     glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
+}
+
+bool SphereRenderer::reloadShaders() {
+    uint32_t newProgram = loadShaderProgram(vertexShaderPath_.c_str(), fragmentShaderPath_.c_str());
+    if (newProgram != 0) {
+        if (shaderProgram_ != 0) {
+            glDeleteProgram(shaderProgram_);
+        }
+        shaderProgram_ = newProgram;
+        return true;
+    }
+    return false;
+}
+
+bool SphereRenderer::checkAndReloadShaders() {
+    namespace fs = std::filesystem;
+    try {
+        auto vertMod = fs::last_write_time(vertexShaderPath_);
+        auto fragMod = fs::last_write_time(fragmentShaderPath_);
+        
+        if (vertMod != vertLastModified_ || fragMod != fragLastModified_) {
+            if (reloadShaders()) {
+                vertLastModified_ = vertMod;
+                fragLastModified_ = fragMod;
+                std::cout << "✓ Shaders hot-reloaded!" << std::endl;
+                return true;
+            } else {
+                std::cerr << "✗ Shader reload failed, keeping old shaders" << std::endl;
+            }
+        }
+    } catch (const std::exception& e) {
+        // File might be temporarily unavailable during editing
+        // Silently ignore
+    }
+    return false;
 }
 
 void SphereRenderer::shutdown() {

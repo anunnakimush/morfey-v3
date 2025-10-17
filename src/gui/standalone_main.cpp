@@ -15,6 +15,7 @@
 
 #include <iostream>
 #include <cstdlib>
+#include <chrono>
 
 // Window dimensions
 const int WINDOW_WIDTH = 1024;
@@ -34,6 +35,8 @@ struct MouseState {
 } gMouseState;
 
 morfey::gui::LayerManager* gLayerManager = nullptr;
+bool gWireframeMode = false;
+auto gLastShaderCheck = std::chrono::steady_clock::now();
 
 // Mouse button callback
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods) {
@@ -77,6 +80,16 @@ void scrollCallback(GLFWwindow* window, double xoffset, double yoffset) {
     }
 }
 
+// Keyboard callback for wireframe toggle
+void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) {
+    if (action == GLFW_PRESS) {
+        if (key == GLFW_KEY_W) {
+            gWireframeMode = !gWireframeMode;
+            std::cout << "Wireframe mode: " << (gWireframeMode ? "ON" : "OFF") << std::endl;
+        }
+    }
+}
+
 int main() {
     // Setup GLFW error callback
     glfwSetErrorCallback(glfwErrorCallback);
@@ -91,6 +104,7 @@ int main() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_SAMPLES, 4); // Enable MSAA 4x
 
     // Create window
     GLFWwindow* window = glfwCreateWindow(
@@ -124,6 +138,9 @@ int main() {
     std::cout << "OpenGL Version: " << glGetString(GL_VERSION) << std::endl;
     std::cout << "GLSL Version: " << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
 
+    // Enable MSAA
+    glEnable(GL_MULTISAMPLE);
+
     // Setup ImGui context
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -155,6 +172,7 @@ int main() {
     glfwSetMouseButtonCallback(window, mouseButtonCallback);
     glfwSetCursorPosCallback(window, cursorPosCallback);
     glfwSetScrollCallback(window, scrollCallback);
+    glfwSetKeyCallback(window, keyCallback);
 
     // Setup camera matrices
     glm::mat4 projection = glm::perspective(
@@ -199,13 +217,34 @@ int main() {
         ImGui::Text("Layer: %s", layerManager.getLayerName());
         ImGui::Separator();
         ImGui::Text("Mouse: %s", gMouseState.isDragging ? "Dragging" : "Idle");
+        ImGui::Checkbox("Wireframe Mode (W)", &gWireframeMode);
+        ImGui::Separator();
+        ImGui::Text("MSAA: 4x samples");
+        ImGui::Text("Shader Hot-Reload: Active");
         ImGui::End();
 
         // Clear screen
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+        // Apply wireframe mode if enabled
+        if (gWireframeMode) {
+            glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        }
+
         // Render 3D sphere
         sphereRenderer.render(viewProjection, gMouseState.rotation);
+
+        // Restore fill mode
+        if (gWireframeMode) {
+            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        }
+
+        // Check for shader hot-reload (every 500ms)
+        auto now = std::chrono::steady_clock::now();
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - gLastShaderCheck).count() > 500) {
+            sphereRenderer.checkAndReloadShaders();
+            gLastShaderCheck = now;
+        }
 
         // Render ImGui on top
         ImGui::Render();

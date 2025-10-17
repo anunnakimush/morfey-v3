@@ -2,6 +2,8 @@
 
 #include <glm/glm.hpp>
 #include <cstdint>
+#include <string>
+#include <filesystem>
 
 namespace morfey {
 namespace gui {
@@ -31,6 +33,12 @@ public:
     void render(const glm::mat4& viewProjection, const glm::mat4& model);
 
     /**
+     * @brief Check if shaders have been modified and reload them
+     * @return true if shaders were reloaded successfully
+     */
+    bool checkAndReloadShaders();
+
+    /**
      * @brief Cleanup OpenGL resources
      */
     void shutdown();
@@ -44,11 +52,17 @@ private:
 
     void generateSphereMesh(int segments, int rings);
     void setupBuffers();
+    bool reloadShaders();
 
     uint32_t vao_ = 0;
     uint32_t vbo_ = 0;
     uint32_t ebo_ = 0;
     uint32_t shaderProgram_ = 0;
+    
+    std::string vertexShaderPath_;
+    std::string fragmentShaderPath_;
+    std::filesystem::file_time_type vertLastModified_;
+    std::filesystem::file_time_type fragLastModified_;
     
     uint32_t indexCount_ = 0;
     
