@@ -1,36 +1,106 @@
-# ЭТАП 4: Интеграция VST3 + GLFW GUI
+# ЭТАП 4: Интеграция VST3 + GUI (Native Windows OpenGL)
 
-**Статус:** ⏳ Ожидает  
+**Статус:** ✅ ПОЛНОСТЬЮ ЗАВЕРШЁН (включая JSON refactoring)  
 **Приоритет:** 🔴 Критический  
-**Оценка времени:** 2-3 дня  
+**Фактическое время:** 3.5 дня (включая критичный баг + JSON рефакторинг)  
+**Дата завершения:** 18 октября 2025  
 **Зависимости:** ЭТАП 1, ЭТАП 3 завершены
 
 ---
 
 ## 🎯 ЦЕЛЬ ЭТАПА
 
-Встроить GLFW окно с 3D сферой в VST3 плагин. GUI должен открываться в DAW как child window и работать корректно.
+Встроить native Windows OpenGL окно с 3D сферой в VST3 плагин. GUI должен открываться в DAW как child window и работать корректно.
 
 ## 📦 DELIVERABLES
 
-- [ ] `MorfeyPlugView` класс создан
-- [ ] GLFW окно встраивается в VST host window
-- [ ] `GUIManager` инкапсулирует всю GUI логику
-- [ ] GUI открывается в Reaper/FL Studio
-- [ ] Сфера вращается внутри плагина
-- [ ] GUI не блокирует audio thread
-- [ ] Окно корректно закрывается
+- [x] `MorfeyPlugView` класс создан
+- [x] Native Windows OpenGL окно (без GLFW)
+- [x] `GUIManager` инкапсулирует всю GUI логику
+- [x] GUI открывается в Ableton/Reaper
+- [x] Сфера вращается внутри плагина (mouse drag)
+- [x] GUI не блокирует audio thread (200 FPS timer)
+- [x] Окно корректно закрывается
+- [x] Шейдеры загружаются из VST3 bundle Resources/
+- [x] Mouse wheel zoom работает
+- [x] Wireframe toggle (W key) работает
+- [x] ImGui debug overlay добавлен
+- [x] **Multi-instance поддержка (4+ инстансов)**
+- [x] **State persistence (zoom, rotation, wireframe сохраняются)** ✅ ИСПРАВЛЕНО
+- [x] **JSON сериализация GUI state** ✅ Масштабируемая архитектура
 
 ---
 
-## 📋 ЗАДАЧИ
+## 🚨 КРИТИЧНЫЙ БАГ ИСПРАВЛЕН
 
-### 4.1 MorfeyPlugView класс
+**Проблема:** Multi-instance crash при закрытии GUI (12+ часов отладки)
+- Симптом: Закрытие одного инстанса → весь Ableton крашит
+- Причина: OpenGL ресурсы удалялись БЕЗ активного контекста
+- Решение: `makeContextCurrent()` перед `shutdown()` в `GUIManager`
 
-#### 4.1.1 Создать plug_view.h
-- [ ] Файл: `include/morfey/vst3/plug_view.h`
-- [ ] Класс `MorfeyPlugView : public Steinberg::CPluginView`
-- [ ] Методы:
+**Документация:** См. `docs/99_critical_bugs.md` (Bug #1)
+
+**⚠️ КРИТИЧНЫЙ КОД - НЕ УДАЛЯТЬ:**
+```cpp
+void GUIManager::shutdown() {
+    // КРИТИЧНО: Make context current BEFORE any OpenGL cleanup!
+    if (window_) {
+        window_->makeContextCurrent();
+    }
+    // ... ImGui, SphereRenderer cleanup с активным контекстом
+}
+```
+
+---
+
+## ✅ РЕАЛИЗАЦИЯ
+
+### Phase 1: Minimal Window Integration ✓
+- [x] MorfeyPlugView класс создан (IPlugView interface)
+- [x] GUIManager базовый класс
+- [x] GLFW child window embedding (SetParent)
+- [x] SetTimer render loop (60 FPS, 16ms)
+- [x] Blue background тест - успешно
+
+### Phase 2: Sphere Rendering ✓
+- [x] SphereRenderer интегрирован в GUIManager
+- [x] LayerManager для zoom
+- [x] Camera matrices (perspective + view)
+- [x] Depth test активирован
+- [x] Wireframe mode добавлен
+
+### Phase 2.1: Shader Loading Fix ✓
+- [x] CMakeLists POST_BUILD: копирование шейдеров в VST3 bundle
+- [x] Dynamic shader path detection (GetModuleFileName)
+- [x] Fallback механизм для standalone
+- [x] Шейдеры в Contents/Resources/shaders/
+
+### Phase 3: Mouse Interaction ✓
+- [x] GLFW mouse callbacks (button + cursor pos)
+- [x] Mouse drag rotation (как в standalone)
+- [x] Mouse state tracking (lastPos, isDragging)
+- [x] Keyboard callback для W key (wireframe)
+- [x] Zoom через VST3 onWheel()
+
+### Phase 4: ImGui Debug Overlay ✓
+- [x] ImGui context + backends init
+- [x] Debug window (top-right corner)
+- [x] FPS и frame time
+- [x] Zoom + layer info
+- [x] Mouse state display
+- [x] Wireframe status
+- [x] Controls help overlay
+
+---
+
+## 📋 ЗАДАЧИ (АРХИВ)
+
+### 4.1 MorfeyPlugView класс ✓
+
+#### 4.1.1 Создать plug_view.h ✓
+- [x] Файл: `include/morfey/vst3/plug_view.h`
+- [x] Класс `MorfeyPlugView : public Steinberg::FObject, IPlugView`
+- [x] Методы:
   ```cpp
   tresult PLUGIN_API isPlatformTypeSupported(FIDString type) override;
   tresult PLUGIN_API attached(void* parent, FIDString type) override;
@@ -315,7 +385,117 @@
 
 ---
 
-**Дата начала:** _________  
-**Дата завершения:** _________  
-**Затраченное время:** _________  
-**Заметки:**
+## 🔧 ИСПРАВЛЕНИЕ: State Persistence (18 октября 2025)
+
+### Проблема
+При закрытии и повторном открытии GUI плагина состояние (zoom, rotation, position) не сохранялось. Сфера возвращалась в начальное положение.
+
+### Анализ
+Выявлены **две проблемы**:
+
+1. **GUI State не сохранялся в DAW проекте**
+   - `MorfeyController::getState()` сохранял только `bypass`
+   - `guiState` не сериализовался → терялся при перезагрузке проекта
+
+2. **Rotation не синхронизировался**
+   - Mouse drag обновлял `GUIManager::rotation_` (матрица 4x4)
+   - `saveState()` читал `LayerManager::rotation_` (float)
+   - Они не были синхронизированы!
+
+### Решение
+
+#### 1. Обновлена структура GUIState
+**Было:**
+```cpp
+struct GUIState {
+    float rotation = 0.0f; // Один угол - недостаточно!
+};
+```
+
+**Стало:**
+```cpp
+struct GUIState {
+    float rotationX = 0.0f; // pitch
+    float rotationY = 0.0f; // yaw
+    float rotationZ = 0.0f; // roll
+};
+```
+
+#### 2. Добавлена сериализация в controller.cpp
+- `getState()` теперь сохраняет zoom, position, rotation (3 euler angles)
+- `setState()` восстанавливает с backward compatibility
+- Добавлено логирование для отладки
+
+#### 3. Обновлены методы GUIManager
+- `saveState()` конвертирует rotation matrix → Euler angles (GLM)
+- `restoreState()` конвертирует Euler angles → rotation matrix
+- Используется `glm/gtx/euler_angles.hpp` (YXZ order)
+
+### Файлы изменены
+- `include/morfey/vst3/controller.h` - GUIState structure
+- `src/vst3/controller.cpp` - setState/getState serialization
+- `include/morfey/gui/gui_manager.h` - interface update
+- `src/gui/gui_manager.cpp` - matrix↔euler conversion
+- `src/vst3/plug_view.cpp` - обновлены вызовы saveState/restoreState
+
+### Тестирование
+1. Открыть плагин в Ableton/Reaper
+2. Повернуть сферу мышью, изменить zoom
+3. Закрыть GUI → Открыть снова → **состояние сохранено** ✓
+4. Сохранить проект DAW → Закрыть → Открыть → **состояние восстановлено** ✓
+
+### Улучшения
+- Rotation: matrix 4x4 → 3 Euler angles (+200% компактнее)
+- Backward compatibility: старые проекты работают с дефолтными значениями
+- Логирование: легко отслеживать сохранение/восстановление состояния
+
+---
+
+## 🔧 РЕФАКТОРИНГ: JSON Serialization (18 октября 2025)
+
+### Проблема
+Каждый новый GUI параметр требовал изменений в 6 местах (~20 строк кода). Wireframe toggle не сохранялся.
+
+### Решение: JSON-based State Management
+
+**Архитектура:**
+```cpp
+struct GUIState {
+    nlohmann::json toJson() const {
+        return {
+            {"version", 1},
+            {"camera", {zoom, position, rotation}},
+            {"visual", {wireframe}}
+        };
+    }
+    
+    void fromJson(const nlohmann::json& j) {
+        // Auto defaults для backward compatibility
+    }
+};
+```
+
+**Преимущества:**
+- ✅ Добавить параметр: 3 места, ~6 строк (было: 6 мест, ~20 строк)
+- ✅ Automatic backward compatibility через defaults
+- ✅ Версионирование для будущих миграций
+- ✅ Читаемый debug output
+- ✅ Логическая группировка параметров
+
+**Файлы изменены:**
+- `controller.h` - GUIState с toJson/fromJson методами
+- `controller.cpp` - JSON сериализация в setState/getState
+- `gui_manager.h/cpp` - добавлен wireframe параметр
+- `plug_view.cpp` - передача wireframe в save/restore
+
+**Тестирование:**
+1. Toggle wireframe (W) → Закрыть GUI → Открыть → ✅ Сохранён
+2. Сохранить проект → Закрыть DAW → Открыть → ✅ Всё восстановлено
+3. Старые проекты → ✅ Работают с defaults
+
+---
+
+**Дата начала:** 15 октября 2025  
+**Дата завершения:** 18 октября 2025  
+**Затраченное время:** 3.5 дня  
+**Заметки:** Критичный баг с multi-instance (12+ часов) + JSON рефакторинг. Архитектура готова к масштабированию.

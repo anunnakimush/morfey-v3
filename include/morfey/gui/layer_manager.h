@@ -1,5 +1,7 @@
 #pragma once
 
+#include <glm/glm.hpp>
+
 namespace morfey {
 namespace gui {
 
@@ -33,6 +35,26 @@ public:
     float getZoom() const { return currentZoom_; }
 
     /**
+     * @brief Set position offset
+     */
+    void setPosition(const glm::vec2& pos) { position_ = pos; }
+
+    /**
+     * @brief Get position offset
+     */
+    glm::vec2 getPosition() const { return position_; }
+
+    /**
+     * @brief Set rotation angle
+     */
+    void setRotation(float rotation) { rotation_ = rotation; }
+
+    /**
+     * @brief Get rotation angle
+     */
+    float getRotation() const { return rotation_; }
+
+    /**
      * @brief Get current layer based on zoom
      */
     Layer getCurrentLayer() const { return currentLayer_; }
@@ -47,6 +69,9 @@ private:
 
     float currentZoom_;
     Layer currentLayer_;
+    
+    glm::vec2 position_{0.0f, 0.0f};
+    float rotation_{0.0f};
 
     // Zoom thresholds
     static constexpr float LAYER_1_MAX = 100.0f;

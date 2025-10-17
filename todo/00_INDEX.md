@@ -8,15 +8,15 @@
 ## 📊 ОБЩИЙ ПРОГРЕСС
 
 ```
-Этапы завершены: 3/11 (27%)
-Задачи выполнены: 131/~200 (66%)
+Этапы завершены: 4/11 (36%)
+Задачи выполнены: 166/~200 (83%)
 
-[█████████████░░░░░░░] 66%
+[████████████████░░░░] 83%
 ```
 
-**Статус проекта:** ✅ Stage 3 Complete + Enhanced  
-**Текущий этап:** ЭТАП 3 - GUI Foundation завершен и улучшен ✓  
-**Следующий этап:** ЭТАП 4 (VST3+GUI Integration)
+**Статус проекта:** ✅ Stage 4 FULLY Complete - VST3 GUI + JSON State Management  
+**Текущий этап:** ЭТАП 4 полностью завершён (включая JSON рефакторинг) ✓  
+**Следующий этап:** ЭТАП 5 (FFT Visualization) - начинаем!
 
 ---
 
@@ -27,8 +27,8 @@
 | 1 | Настройка проекта и VST3 каркас | ✅ Завершено | 22/23 | [01_project_setup.md](01_project_setup.md) |
 | 2 | DSP модули и Audio Engine | ✅ Завершено | 32/35 | [02_dsp_modules.md](02_dsp_modules.md) |
 | 3 | GUI Foundation (Standalone) | ✅ Завершено + Улучшено | 21/18 | [03_gui_foundation.md](03_gui_foundation.md) |
-| 4 | Интеграция VST3 + GLFW GUI | ⏳ Ожидает | 0/12 | [04_vst3_gui_integration.md](04_vst3_gui_integration.md) |
-| 5 | FFT анализ и визуализация | ⏳ Ожидает | 0/15 | [05_fft_visualization.md](05_fft_visualization.md) |
+| 4 | VST3 + Native Windows OpenGL | ✅ Завершено + JSON | 15/12 | [04_vst3_gui_integration.md](04_vst3_gui_integration.md) |
+| 5 | FFT анализ и визуализация | 🔄 В процессе | 0/15 | [05_fft_visualization.md](05_fft_visualization.md) |
 | 6 | Stroke System и рисование | ⏳ Ожидает | 0/18 | [06_stroke_system.md](06_stroke_system.md) |
 | 7 | Предустановленные кисти | ⏳ Ожидает | 0/16 | [07_brush_presets.md](07_brush_presets.md) |
 | 8 | Layer 2 & 3 навигация | ⏳ Ожидает | 0/20 | [08_layer_navigation.md](08_layer_navigation.md) |
@@ -54,58 +54,72 @@
     ↓
 ЭТАП 2 (DSP Engine) ✅ ЗАВЕРШЁН (3 итерации качества, 18 багов исправлено)
     ↓
-ЭТАП 4 (VST3+GUI) ←─┐  ← [СЛЕДУЮЩИЙ - Интеграция GUI в VST3]
-    ↓                │
-ЭТАП 5 (FFT)         │
-    ↓                │
-ЭТАП 6 (Strokes) ←───┘ (можно параллельно)
+ЭТАП 3 (GUI Foundation) ✅ ЗАВЕРШЁН + Улучшения (MSAA, Wireframe, Hot-reload)
     ↓
-ЭТАП 3 (GUI standalone - опционально, можно пропустить)
+ЭТАП 4 (VST3+GUI Integration) ✅ ЗАВЕРШЁН
+    │   • MorfeyPlugView + GUIManager
+    │   • GLFW child window embedding
+    │   • Mouse drag rotation + wheel zoom
+    │   • Shader loading from VST3 bundle
+    │   • ImGui debug overlay
     ↓
-ЭТАПЫ 7-9 (Функциональность)
+ЭТАП 5 (FFT Visualization) ← [СЛЕДУЮЩИЙ - Сфера реагирует на музыку!]
     ↓
-ЭТАПЫ 10-11 (Полировка)
+ЭТАП 6 (Stroke System)
+    ↓
+ЭТАПЫ 7-9 (Brush-Audio Mapping, Layers, Presets)
+    ↓
+ЭТАПЫ 10-11 (Optimization, Finalization)
 ```
 
 ---
 
-## 🎉 ЭТАП 2 ЗАВЕРШЁН
+## 🎉 ЭТАП 4 ЗАВЕРШЁН - VST3 GUI Integration
 
 ### Достижения
-- ✅ 4 DSP модуля: Distortion, ToneShaper, Delay, Reverb
-- ✅ AudioEngine + ModuleGraph (topological sort)
-- ✅ 15 VST3 параметров с routing
-- ✅ 47/47 validator tests (maintained through 3 iterations)
-- ✅ 3 итерации качества: 18 багов исправлено
-- ✅ SIMD оптимизации (AudioBuffer)
-- ✅ Fast tanh (~5x speedup)
-- ✅ Parameter smoothing (per-module)
+- ✅ MorfeyPlugView (IPlugView interface)
+- ✅ GUIManager с полным 3D рендерингом
+- ✅ GLFW child window embedding (SetParent на Windows)
+- ✅ SetTimer 60 FPS render loop (16ms)
+- ✅ SphereRenderer в VST3 контексте
+- ✅ Shader loading из VST3 bundle (Resources/)
+- ✅ Mouse drag rotation (GLFW callbacks)
+- ✅ Mouse wheel zoom
+- ✅ Wireframe toggle (W key)
+- ✅ ImGui debug overlay (FPS, zoom, controls)
+- ✅ Протестировано в DAW
+
+### Технические детали
+- **Child window**: SetParent + WS_CHILD style
+- **Render timer**: Windows SetTimer callback (не блокирует audio)
+- **Shader path**: Dynamic GetModuleFileName → ../Resources/shaders
+- **Mouse input**: GLFW callbacks (не VST3 onKeyDown - не работает в DAW)
+- **ImGui**: Minimal debug overlay (без слайдеров - концепт через brush)
 
 ### Уроки
-1. Validator != Real Testing
-2. Parameter IDs - breaking changes
-3. User testing критичен
-4. Incremental debugging works
-
-### Следующий этап
-**ЭТАП 4:** VST3 + GLFW GUI Integration  
-или  
-**ЭТАП 3:** Standalone GUI (опционально)
+1. VST3 keyboard events не работают в большинстве DAWs
+2. GLFW mouse callbacks работают надёжно в child windows
+3. Shader paths нужно делать динамическими (bundle Resources/)
+4. ImGui для debug info полезен, но слайдеры не нужны (brush concept)
 
 ---
 
 ## 🚀 ЧТО ДЕЛАТЬ ДАЛЬШЕ?
 
-### Текущий приоритет: ЭТАП 4 - VST3+GUI Integration
+### Следующий этап: ЭТАП 5 - FFT Visualization
 
-**Следующие действия:**
-1. [ ] Создать GLFW window в VST3 context
-2. [ ] Интегрировать ImGui для UI
-3. [ ] Создать parameter knobs/sliders
-4. [ ] Связать GUI с VST3 параметрами
-5. [ ] Basic визуализация (spectrum analyzer prep)
+**Цель**: Сфера реагирует на входящий аудио сигнал!
 
-**Подробности:** [04_vst3_gui_integration.md](04_vst3_gui_integration.md)
+**Планируемые действия:**
+1. [ ] FFT анализ входящего аудио (FFTW3 integration)
+2. [ ] Frequency bands extraction (low/mid/high)
+3. [ ] Sphere vertex displacement по частотам
+4. [ ] Real-time визуализация спектра
+5. [ ] Smoothing и accumulation
+
+**Подробности:** [05_fft_visualization.md](05_fft_visualization.md)
+
+**⚠️ ОЖИДАЕМ КОМАНДЫ ПЕРЕД НАЧАЛОМ STAGE 5**
 
 ---
 
@@ -128,21 +142,23 @@
 
 ## ⏱️ ОЦЕНКА ВРЕМЕНИ
 
-| Этап | Оценка времени | Сложность |
-|------|----------------|-----------|
-| 1 | 2-3 дня | Средняя ⚠️ |
-| 2 | 5-7 дней | Высокая 🔴 |
-| 3 | 3-4 дня | Средняя ⚠️ |
-| 4 | 2-3 дня | Высокая 🔴 |
-| 5 | 3-4 дня | Средняя ⚠️ |
-| 6 | 4-5 дней | Высокая 🔴 |
-| 7 | 2-3 дня | Низкая 🟢 |
-| 8 | 4-5 дней | Средняя ⚠️ |
-| 9 | 2-3 дня | Низкая 🟢 |
-| 10 | 3-4 дня | Средняя ⚠️ |
-| 11 | 5-7 дней | Высокая 🔴 |
+| Этап | Оценка | Факт | Статус | Сложность |
+|------|--------|------|--------|-----------|
+| 1 | 2-3 дня | 2 дня | ✅ | Средняя ⚠️ |
+| 2 | 5-7 дней | 6 дней | ✅ | Высокая 🔴 |
+| 3 | 3-4 дня | 3 дня | ✅ | Средняя ⚠️ |
+| 4 | 2-3 дня | 1 день | ✅ | Высокая 🔴 |
+| 5 | 3-4 дня | - | ⏳ | Средняя ⚠️ |
+| 6 | 4-5 дней | - | ⏳ | Высокая 🔴 |
+| 7 | 2-3 дня | - | ⏳ | Низкая 🟢 |
+| 8 | 4-5 дней | - | ⏳ | Средняя ⚠️ |
+| 9 | 2-3 дня | - | ⏳ | Низкая 🟢 |
+| 10 | 3-4 дня | - | ⏳ | Средняя ⚠️ |
+| 11 | 5-7 дней | - | ⏳ | Высокая 🔴 |
 
-**Общая оценка:** 35-48 дней активной разработки
+**Затрачено:** 12 дней  
+**Осталось (оценка):** 23-36 дней  
+**Общий прогресс:** 36% (4/11 этапов)
 
 ---
 

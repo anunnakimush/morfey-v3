@@ -19,11 +19,11 @@ set(SMTG_PLUGIN_TARGET_PATH "C:/Program Files/Common Files/vst_new" CACHE PATH "
 set(VST3_SDK_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/third_party/vst3sdk)
 add_subdirectory(${VST3_SDK_ROOT})
 
-# GLFW
-set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-add_subdirectory(third_party/glfw)
+# GLFW - only for standalone test app, not for VST3 plugin
+# set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+# set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+# set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+# add_subdirectory(third_party/glfw)
 
 # spdlog
 add_subdirectory(third_party/spdlog)
@@ -39,10 +39,9 @@ set(GLAD_SOURCES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad")
 add_subdirectory("${GLAD_SOURCES_DIR}/cmake" glad_cmake)
 glad_add_library(glad_gl_core_33 REPRODUCIBLE API gl:core=3.3)
 
-# FFTW3 - Fast Fourier Transform library
-set(ENABLE_FLOAT ON CACHE BOOL "Enable float precision")
-set(BUILD_TESTS OFF CACHE BOOL "Build FFTW tests")
-add_subdirectory(third_party/fftw3)
+# vcpkg FFTW3
+set(CMAKE_PREFIX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/third_party/vcpkg_tool/installed/x64-windows")
+find_package(FFTW3f CONFIG REQUIRED)
 
 # Include directories
 include_directories(

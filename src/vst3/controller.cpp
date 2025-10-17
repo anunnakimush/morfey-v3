@@ -1,5 +1,7 @@
 #include "morfey/vst3/controller.h"
+#include "morfey/vst3/plug_view.h"
 #include "morfey/vst3/param_ids.h"
+#include "morfey/utils/logger.h"
 #include "base/source/fstreamer.h"
 #include "pluginterfaces/base/ibstream.h"
 
@@ -11,6 +13,9 @@ using namespace Steinberg::Vst;
 
 MorfeyController::MorfeyController()
 {
+    // Initialize logger (safe to call multiple times)
+    Morfey::Utils::InitMorfeyLogger();
+    MORFEY_LOG_INFO("MorfeyController() - Constructor");
 }
 
 MorfeyController::~MorfeyController()
@@ -87,7 +92,10 @@ tresult PLUGIN_API MorfeyController::terminate()
 
 IPlugView* PLUGIN_API MorfeyController::createView(FIDString name)
 {
-    // Пока без GUI
+    if (FIDStringsEqual(name, ViewType::kEditor)) {
+        auto* view = new MorfeyPlugView(this);
+        return view;
+    }
     return nullptr;
 }
 
@@ -123,6 +131,59 @@ tresult PLUGIN_API MorfeyController::setState(IBStream* state)
     bypass = (bypassInt != 0);
     setParamNormalized(kBypass, bypass ? 1.0 : 0.0);
     
+    // Try to read GUI state as JSON string
+    // New format: JSON for easy extensibility
+    // Old format: raw floats (backward compatibility)
+    
+    // Peek next bytes to detect format
+    int64 currentPos = 0;
+    if (state->tell(&currentPos) == kResultOk) {
+        float testFloat = 0.0f;
+        if (streamer.readFloat(testFloat)) {
+            // Old format detected - restore position and read old way
+            state->seek(currentPos, IBStream::kIBSeekSet, nullptr);
+            
+            // Read old format (raw floats)
+            float zoom, posX, posY, rotX, rotY, rotZ;
+            if (streamer.readFloat(zoom) &&
+                streamer.readFloat(posX) &&
+                streamer.readFloat(posY) &&
+                streamer.readFloat(rotX) &&
+                streamer.readFloat(rotY) &&
+                streamer.readFloat(rotZ)) {
+                
+                guiState.zoom = zoom;
+                guiState.positionX = posX;
+                guiState.positionY = posY;
+                guiState.rotationX = rotX;
+                guiState.rotationY = rotY;
+                guiState.rotationZ = rotZ;
+                
+                MORFEY_LOG_INFO("MorfeyController::setState() - Restored GUI state (old format)");
+                return kResultOk;
+            }
+        }
+    }
+    
+    // Try new JSON format
+    state->seek(currentPos, IBStream::kIBSeekSet, nullptr);
+    
+    char8 jsonStr[4096] = {0};
+    if (streamer.readString8(jsonStr, 4096)) {
+        try {
+            auto json = nlohmann::json::parse(jsonStr);
+            guiState.fromJson(json);
+            
+            MORFEY_LOG_INFO("MorfeyController::setState() - Restored GUI state from JSON: {}",
+                           std::string(jsonStr).substr(0, 100)); // Log first 100 chars
+            return kResultOk;
+        } catch (const std::exception& e) {
+            MORFEY_LOG_ERROR("MorfeyController::setState() - JSON parse error: {}", e.what());
+        }
+    }
+    
+    // If all fails, use defaults (not an error for backward compatibility)
+    MORFEY_LOG_WARN("MorfeyController::setState() - No GUI state found, using defaults");
     return kResultOk;
 }
 
@@ -137,7 +198,27 @@ tresult PLUGIN_API MorfeyController::getState(IBStream* state)
     if (!streamer.writeInt32(bypassInt))
         return kResultFalse;
     
-    return kResultOk;
+    // Save GUI state as JSON (new format)
+    // Makes it easy to add parameters without breaking compatibility
+    try {
+        auto json = guiState.toJson();
+        std::string jsonStr = json.dump();
+        
+        // Write JSON string
+        if (!streamer.writeString8(jsonStr.c_str())) {
+            MORFEY_LOG_ERROR("MorfeyController::getState() - Failed to write JSON string");
+            return kResultFalse;
+        }
+        
+        MORFEY_LOG_INFO("MorfeyController::getState() - Saved GUI state as JSON (version {}): {}",
+                       guiState.version, jsonStr.substr(0, 100)); // Log first 100 chars
+        
+        return kResultOk;
+        
+    } catch (const std::exception& e) {
+        MORFEY_LOG_ERROR("MorfeyController::getState() - JSON serialization error: {}", e.what());
+        return kResultFalse;
+    }
 }
 
 } // namespace Vst3

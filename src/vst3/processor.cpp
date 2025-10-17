@@ -4,6 +4,7 @@
 #include "morfey/dsp/tone_shaper.h"
 #include "morfey/dsp/delay.h"
 #include "morfey/dsp/reverb.h"
+#include "morfey/utils/logger.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "base/source/fstreamer.h"
 #include <cstring>
@@ -16,6 +17,10 @@ using namespace Steinberg::Vst;
 
 MorfeyProcessor::MorfeyProcessor()
 {
+    // Initialize logger (safe to call multiple times)
+    Morfey::Utils::InitMorfeyLogger();
+    MORFEY_LOG_INFO("MorfeyProcessor() - Constructor");
+    
     setControllerClass(FUID(0x12345678, 0x12345678, 0x12345678, 0x12345679));
     
     // Создаём тестовую цепочку: Distortion → ToneShaper → Delay → Reverb

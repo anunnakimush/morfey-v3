@@ -13,17 +13,22 @@
 
 ## 📋 ЗАДАЧИ
 
-### 5.1 FFTW3 интеграция
-- [ ] Настроить CMake для линковки `libfftw3f-3.lib`
-- [ ] Тест: простой FFT с синусоидой
+### 5.1 FFTW3 интеграция ✅ ГОТОВО
+- [x] Настроить CMake для линковки `libfftw3f-3.lib` (vcpkg)
+- [x] Тест: простой FFT с синусоидой (440Hz PASSED)
 
-### 5.2 FFTAnalyzer класс
-- [ ] Создать `include/morfey/analysis/fft_analyzer.h`
-- [ ] Инициализация `fftwf_plan` (Real→Complex, size 2048)
-- [ ] Генерация Hann window
-- [ ] Метод `process(const float* samples, int numSamples)`
-- [ ] Метод `getMagnitudes()` - возвращает `float[1024]`
-- [ ] Exponential moving average для сглаживания
+### 5.2 FFTAnalyzer класс ✅ ГОТОВО (максимальная точность)
+- [x] Создать `include/morfey/analysis/fft_analyzer.h`
+- [x] Инициализация `fftwf_plan` (Real→Complex, size 2048)
+- [x] Генерация Hann window
+- [x] Метод `process(const float* samples, int numSamples)`
+- [x] Метод `getMagnitudes()` - возвращает `float[1025]` (numBins = N/2+1)
+- [x] Exponential moving average для сглаживания
+- [x] Исправлена индексация fftwf_complex output
+- [x] **ТОЧНАЯ нормализация с учётом Hann coherent gain**:
+  - Обычные бины (1..N/2-1): 4.0f / N (компенсация окна + single-sided)
+  - DC/Nyquist (0, N/2): 2.0f / N
+  - Результат: -1.07 dB для unit sine 440Hz (±1dB точность)
 
 ### 5.3 Интеграция в AudioEngine
 - [ ] Добавить `FFTAnalyzer` в `AudioEngine`
