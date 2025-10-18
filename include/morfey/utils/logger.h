@@ -32,10 +32,11 @@ void ShutdownMorfeyLogger();
 } // namespace Utils
 } // namespace Morfey
 
-// Convenience macros for logging
-#define MORFEY_LOG_TRACE(...)    if (auto logger = Morfey::Utils::GetMorfeyLogger()) { logger->trace(__VA_ARGS__); }
-#define MORFEY_LOG_DEBUG(...)    if (auto logger = Morfey::Utils::GetMorfeyLogger()) { logger->debug(__VA_ARGS__); }
-#define MORFEY_LOG_INFO(...)     if (auto logger = Morfey::Utils::GetMorfeyLogger()) { logger->info(__VA_ARGS__); }
-#define MORFEY_LOG_WARN(...)     if (auto logger = Morfey::Utils::GetMorfeyLogger()) { logger->warn(__VA_ARGS__); }
-#define MORFEY_LOG_ERROR(...)    if (auto logger = Morfey::Utils::GetMorfeyLogger()) { logger->error(__VA_ARGS__); }
-#define MORFEY_LOG_CRITICAL(...) if (auto logger = Morfey::Utils::GetMorfeyLogger()) { logger->critical(__VA_ARGS__); }
+// Convenience macros for logging with lazy initialization
+// AUTO-INIT: If logger not initialized, initialize it on first log call
+#define MORFEY_LOG_TRACE(...)    do { auto logger = Morfey::Utils::GetMorfeyLogger(); if (!logger) { Morfey::Utils::InitMorfeyLogger(); logger = Morfey::Utils::GetMorfeyLogger(); } if (logger) { logger->trace(__VA_ARGS__); } } while(0)
+#define MORFEY_LOG_DEBUG(...)    do { auto logger = Morfey::Utils::GetMorfeyLogger(); if (!logger) { Morfey::Utils::InitMorfeyLogger(); logger = Morfey::Utils::GetMorfeyLogger(); } if (logger) { logger->debug(__VA_ARGS__); } } while(0)
+#define MORFEY_LOG_INFO(...)     do { auto logger = Morfey::Utils::GetMorfeyLogger(); if (!logger) { Morfey::Utils::InitMorfeyLogger(); logger = Morfey::Utils::GetMorfeyLogger(); } if (logger) { logger->info(__VA_ARGS__); } } while(0)
+#define MORFEY_LOG_WARN(...)     do { auto logger = Morfey::Utils::GetMorfeyLogger(); if (!logger) { Morfey::Utils::InitMorfeyLogger(); logger = Morfey::Utils::GetMorfeyLogger(); } if (logger) { logger->warn(__VA_ARGS__); } } while(0)
+#define MORFEY_LOG_ERROR(...)    do { auto logger = Morfey::Utils::GetMorfeyLogger(); if (!logger) { Morfey::Utils::InitMorfeyLogger(); logger = Morfey::Utils::GetMorfeyLogger(); } if (logger) { logger->error(__VA_ARGS__); } } while(0)
+#define MORFEY_LOG_CRITICAL(...) do { auto logger = Morfey::Utils::GetMorfeyLogger(); if (!logger) { Morfey::Utils::InitMorfeyLogger(); logger = Morfey::Utils::GetMorfeyLogger(); } if (logger) { logger->critical(__VA_ARGS__); } } while(0)

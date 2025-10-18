@@ -48,12 +48,39 @@ MorfeyPlugView::MorfeyPlugView(MorfeyController* controller)
     , childWindow_(nullptr)
 #endif
 {
-    MORFEY_LOG_INFO("MorfeyPlugView() - Constructor called");
+    // CRITICAL: Force logger initialization in constructor!
+    // Ableton may not call factory code before creating view
+    Morfey::Utils::InitMorfeyLogger();
+    
+    MORFEY_LOG_INFO("====================================");
+    MORFEY_LOG_INFO("MorfeyPlugView() - Constructor called (Thread ID: {})", GetCurrentThreadId());
+    MORFEY_LOG_INFO("====================================");
+    
+    // Force flush to ensure log is written even if crash happens immediately
+    if (auto logger = Morfey::Utils::GetMorfeyLogger()) {
+        logger->flush();
+    }
 }
 
 MorfeyPlugView::~MorfeyPlugView() {
+    // CRITICAL: Force logger initialization even in destructor!
+    Morfey::Utils::InitMorfeyLogger();
+    
+    MORFEY_LOG_INFO("~MorfeyPlugView() - Destructor START (Thread ID: {})", GetCurrentThreadId());
+    
+    // Force flush
+    if (auto logger = Morfey::Utils::GetMorfeyLogger()) {
+        logger->flush();
+    }
+    
     removed();
-    MORFEY_LOG_INFO("~MorfeyPlugView() - Destructor called");
+    
+    MORFEY_LOG_INFO("~MorfeyPlugView() - Destructor COMPLETE");
+    
+    // Final flush
+    if (auto logger = Morfey::Utils::GetMorfeyLogger()) {
+        logger->flush();
+    }
 }
 
 tresult PLUGIN_API MorfeyPlugView::isPlatformTypeSupported(FIDString type) {
@@ -70,9 +97,17 @@ tresult PLUGIN_API MorfeyPlugView::isPlatformTypeSupported(FIDString type) {
 }
 
 tresult PLUGIN_API MorfeyPlugView::attached(void* parent, FIDString type) {
+    // CRITICAL: Force logger initialization FIRST!
+    Morfey::Utils::InitMorfeyLogger();
+    
     MORFEY_LOG_INFO("====================================");
     MORFEY_LOG_INFO("MorfeyPlugView::attached() - START (Thread ID: {})", GetCurrentThreadId());
     MORFEY_LOG_INFO("Parent window: {}, Type: {}", parent, type);
+    
+    // Force flush immediately
+    if (auto logger = Morfey::Utils::GetMorfeyLogger()) {
+        logger->flush();
+    }
     
     if (guiManager_) {
         MORFEY_LOG_WARN("MorfeyPlugView::attached() - Already attached!");
@@ -126,15 +161,30 @@ tresult PLUGIN_API MorfeyPlugView::attached(void* parent, FIDString type) {
 }
 
 tresult PLUGIN_API MorfeyPlugView::removed() {
+    // CRITICAL: Force logger initialization FIRST!
+    Morfey::Utils::InitMorfeyLogger();
+    
+    MORFEY_LOG_INFO("====================================");
+    MORFEY_LOG_INFO("MorfeyPlugView::removed() - START (Thread ID: {})", GetCurrentThreadId());
+    
+    // Force flush immediately to ensure we see this even if crash happens
+    if (auto logger = Morfey::Utils::GetMorfeyLogger()) {
+        logger->flush();
+    }
+    
     if (!guiManager_) {
+        MORFEY_LOG_WARN("MorfeyPlugView::removed() - guiManager_ already null, early return");
         return kResultOk;
     }
 
     // CRITICAL: Stop timer FIRST while guiManager_ is still valid
+    MORFEY_LOG_INFO("MorfeyPlugView::removed() - Stopping render timer...");
     stopRenderTimer();
+    MORFEY_LOG_INFO("MorfeyPlugView::removed() - Render timer stopped successfully");
     
     // Save GUI state to controller BEFORE shutdown
     if (controller_) {
+        MORFEY_LOG_INFO("MorfeyPlugView::removed() - Saving GUI state to controller...");
         guiManager_->saveState(
             controller_->guiState.zoom,
             controller_->guiState.positionX,
@@ -144,25 +194,39 @@ tresult PLUGIN_API MorfeyPlugView::removed() {
             controller_->guiState.rotationZ,
             controller_->guiState.wireframeMode
         );
+        MORFEY_LOG_INFO("MorfeyPlugView::removed() - GUI state saved");
     }
     
     // Now safe to nullify and delete
+    MORFEY_LOG_INFO("MorfeyPlugView::removed() - Nullifying guiManager_ pointer...");
     morfey::gui::GUIManager* toDelete = guiManager_;
     guiManager_ = nullptr;  // Atomic write on x64
     
     if (controller_) {
+        MORFEY_LOG_INFO("MorfeyPlugView::removed() - Nullifying controller->guiManager...");
         controller_->guiManager = nullptr;
     }
 
     // Safe to cleanup now
     if (toDelete) {
+        MORFEY_LOG_INFO("MorfeyPlugView::removed() - Calling GUIManager::shutdown()...");
         toDelete->shutdown();
+        MORFEY_LOG_INFO("MorfeyPlugView::removed() - GUIManager::shutdown() complete, deleting...");
         delete toDelete;
+        MORFEY_LOG_INFO("MorfeyPlugView::removed() - GUIManager deleted successfully");
     }
 
     parentWindow_ = nullptr;
 
-    MORFEY_LOG_INFO("MorfeyPlugView::removed() - Complete");
+    MORFEY_LOG_INFO("MorfeyPlugView::removed() - COMPLETE");
+    MORFEY_LOG_INFO("====================================");
+    
+    // CRITICAL: Force flush logs to disk BEFORE returning!
+    // If crash happens after this, we'll see logs up to here
+    if (auto logger = Morfey::Utils::GetMorfeyLogger()) {
+        logger->flush();
+    }
+    
     return kResultOk;
 }
 
@@ -254,7 +318,29 @@ void MorfeyPlugView::startRenderTimer() {
 void MorfeyPlugView::stopRenderTimer() {
 #ifdef _WIN32
     if (timerId_ != 0 && childWindow_) {
+        // Stop timer
         KillTimer(childWindow_, timerId_);
+        
+        // FIX #2: CRITICAL! Flush pending WM_TIMER messages from message queue!
+        // KillTimer() doesn't remove messages already in queue, so we must
+        // manually remove them to prevent use-after-free when guiManager_ is deleted.
+        // Without this, the scenario is:
+        //   1. User clicks X → removed() called
+        //   2. KillTimer() called
+        //   3. WM_TIMER already in queue!
+        //   4. delete guiManager_
+        //   5. TimerProc fires → guiManager_->render() → USE-AFTER-FREE → CRASH!
+        MSG msg;
+        int flushedCount = 0;
+        while (PeekMessage(&msg, childWindow_, WM_TIMER, WM_TIMER, PM_REMOVE)) {
+            // Discard all pending WM_TIMER messages for this window
+            flushedCount++;
+        }
+        
+        if (flushedCount > 0) {
+            MORFEY_LOG_INFO("stopRenderTimer() - Flushed {} pending WM_TIMER message(s)", flushedCount);
+        }
+        
         gTimerViews.erase(timerId_);
         
         // Restore default timer resolution

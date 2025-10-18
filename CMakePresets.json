@@ -1,0 +1,75 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "stable",
+      "displayName": "Stable v0.1 (All features OFF)",
+      "description": "Stable baseline version without experimental features",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "VST3_SDK_ROOT": "C:/morfey_v3/third_party/vst3sdk",
+        "CMAKE_INSTALL_PREFIX": "C:/Program Files/Common Files/vst_new",
+        "MORFEY_ENABLE_FFT": "OFF",
+        "MORFEY_ENABLE_STROKE_SYSTEM": "OFF",
+        "MORFEY_ENABLE_PRESET_SYSTEM": "OFF",
+        "MORFEY_DEBUG_IMGUI": "ON",
+        "MORFEY_DEBUG_LOGGING": "ON"
+      }
+    },
+    {
+      "name": "dev-fft",
+      "displayName": "Development: FFT Visualization",
+      "description": "Enable FFT visualization for testing Stage 5",
+      "inherits": "stable",
+      "cacheVariables": {
+        "MORFEY_ENABLE_FFT": "ON"
+      }
+    },
+    {
+      "name": "dev-all",
+      "displayName": "Development: All Features",
+      "description": "Enable all experimental features",
+      "inherits": "stable",
+      "cacheVariables": {
+        "MORFEY_ENABLE_FFT": "ON",
+        "MORFEY_ENABLE_STROKE_SYSTEM": "ON",
+        "MORFEY_ENABLE_PRESET_SYSTEM": "ON"
+      }
+    },
+    {
+      "name": "release-minimal",
+      "displayName": "Release: Minimal (No debug)",
+      "description": "Production release without debug features",
+      "inherits": "stable",
+      "cacheVariables": {
+        "MORFEY_DEBUG_IMGUI": "OFF",
+        "MORFEY_DEBUG_LOGGING": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "stable",
+      "configurePreset": "stable",
+      "configuration": "Release"
+    },
+    {
+      "name": "dev-fft",
+      "configurePreset": "dev-fft",
+      "configuration": "Release"
+    },
+    {
+      "name": "dev-all",
+      "configurePreset": "dev-all",
+      "configuration": "Release"
+    }
+  ]
+}

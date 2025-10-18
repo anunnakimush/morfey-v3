@@ -20,6 +20,7 @@
 
 #include <iostream>
 #include <filesystem>
+#include <mutex>  // ← FIX #1: Thread-safe OpenGL context switching
 
 namespace morfey {
 namespace gui {
@@ -72,6 +73,16 @@ void* glad_wgl_get_proc_address(const char* name) {
     }
     return proc;
 }
+
+// FIX #1: Global mutex to serialize OpenGL context switching across ALL instances
+// Prevents race condition when multiple plugin instances try to render simultaneously
+// Each instance calls render() at ~200 FPS, so without synchronization we get:
+//   Instance A: wglMakeCurrent(hdc_A, hglrc_A) → context = A
+//   Instance B: wglMakeCurrent(hdc_B, hglrc_B) → context = B (A loses context!)
+//   Instance A: glClear() → renders to B's framebuffer! (CORRUPTION)
+// This mutex ensures only ONE instance owns the OpenGL context at any moment.
+std::mutex g_opengl_context_mutex;
+
 } // anonymous namespace
 
 GUIManager::GUIManager() 
@@ -229,18 +240,7 @@ bool GUIManager::initialize(void* parentWindow, int width, int height) {
     
     MORFEY_LOG_INFO("GUIManager::initialize() - ImGui initialized with dedicated context");
 
-    // NOW show the window (after ImGui is ready to handle messages)
-#ifdef _WIN32
-    MORFEY_LOG_INFO("GUIManager::initialize() - Showing window");
-    ShowWindow(window_->getHWND(), SW_SHOW);
-    UpdateWindow(window_->getHWND());
-    MORFEY_LOG_INFO("GUIManager::initialize() - Window shown, HWND: {}", (void*)window_->getHWND());
-#endif
-
     initialized_ = true;
-    lastFrameTime_ = std::chrono::steady_clock::now();
-    fpsTimer_ = 0.0;
-    frameCount_ = 0;
     MORFEY_LOG_INFO("GUIManager::initialize() - SUCCESS!");
     MORFEY_LOG_INFO("====================================");
     return true;
@@ -250,6 +250,16 @@ void GUIManager::render() {
     if (!initialized_ || !window_ || !sphereRenderer_) {
         return;
     }
+    
+    // FIX #1: Acquire global OpenGL context lock FIRST
+    // This serializes render() calls across ALL plugin instances, preventing:
+    //   - OpenGL context switching race conditions
+    //   - Rendering to wrong framebuffer
+    //   - "Sphere disappeared" bug (instance renders to another's context)
+    //   - GPU state corruption
+    // CRITICAL: Lock BEFORE isRendering_ check, because isRendering_ only protects
+    // against re-entrancy within ONE instance, not between multiple instances!
+    std::lock_guard<std::mutex> contextLock(g_opengl_context_mutex);
     
     // Prevent re-entrant calls (Windows message loop can cause nested render)
     if (isRendering_) {
@@ -261,23 +271,6 @@ void GUIManager::render() {
         // Set ImGui context for this instance (CRITICAL for multi-instance!)
         if (imguiContext_) {
             ImGui::SetCurrentContext((ImGuiContext*)imguiContext_);
-        }
-
-        // FPS monitoring (after context is active for thread safety)
-        auto now = std::chrono::steady_clock::now();
-        if (lastFrameTime_.time_since_epoch().count() == 0) {
-            lastFrameTime_ = now;
-        }
-        std::chrono::duration<double> delta = now - lastFrameTime_;
-        lastFrameTime_ = now;
-        frameCount_++;
-        fpsTimer_ += delta.count();
-        if (fpsTimer_ >= 1.0) {
-            double fps = frameCount_ / fpsTimer_;
-            double frameTimeMs = (fpsTimer_ / frameCount_) * 1000.0;
-            MORFEY_LOG_INFO("GUIManager FPS: {:.1f} ({:.2f}ms/frame)", fps, frameTimeMs);
-            frameCount_ = 0;
-            fpsTimer_ = 0.0;
         }
 
         // Make OpenGL context current

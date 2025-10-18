@@ -1,7 +1,6 @@
 #pragma once
 
 #include <glm/glm.hpp>
-#include <chrono>
 
 #ifdef _WIN32
 #include "morfey/gui/windows_opengl_window.h"
@@ -132,11 +131,6 @@ private:
     
     // Re-entrancy protection for render() calls
     bool isRendering_ = false;
-    
-    // FPS monitoring
-    std::chrono::steady_clock::time_point lastFrameTime_{};
-    int frameCount_ = 0;
-    double fpsTimer_ = 0.0;
 };
 
 } // namespace gui

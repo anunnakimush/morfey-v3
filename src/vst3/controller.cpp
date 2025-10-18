@@ -13,9 +13,6 @@ using namespace Steinberg::Vst;
 
 MorfeyController::MorfeyController()
 {
-    // Initialize logger (safe to call multiple times)
-    Morfey::Utils::InitMorfeyLogger();
-    MORFEY_LOG_INFO("MorfeyController() - Constructor");
 }
 
 MorfeyController::~MorfeyController()

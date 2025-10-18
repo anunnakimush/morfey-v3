@@ -59,12 +59,12 @@ bool WindowsOpenGLWindow::create(HWND parent, int width, int height) {
     RegisterClassExA(&wc); // OK if already registered
 
     // Create child window directly (no SetParent hack!)
-    // NOTE: Create WITHOUT WS_VISIBLE - we'll show it after ImGui is initialized
+    // Create WITH WS_VISIBLE to avoid flicker - window will paint only when ready
     hwnd_ = CreateWindowExA(
-        0,                          // No extended styles
+        0,                          // No extended styles (WS_EX_COMPOSITED conflicts with OpenGL!)
         CLASS_NAME,                 // Our registered class
         "Morfey",                   // Window title (not visible for child)
-        WS_CHILD,                   // Child window, NOT visible yet
+        WS_CHILD | WS_VISIBLE,      // Child window, visible immediately
         0, 0, width, height,        // Position and size
         parent,                     // Parent window (DAW's HWND)
         nullptr,                    // No menu

@@ -24,3 +24,9 @@ CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 Makefile
+
+# vcpkg
+third_party/vcpkg_tool/buildtrees/
+third_party/vcpkg_tool/packages/
+third_party/vcpkg_tool/downloads/
+third_party/vcpkg_tool/installed/

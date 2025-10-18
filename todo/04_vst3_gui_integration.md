@@ -1,9 +1,8 @@
 # ЭТАП 4: Интеграция VST3 + GUI (Native Windows OpenGL)
 
-**Статус:** ✅ ПОЛНОСТЬЮ ЗАВЕРШЁН (включая JSON refactoring)  
+**Статус:** ✅ ЗАВЕРШЁН  
 **Приоритет:** 🔴 Критический  
-**Фактическое время:** 3.5 дня (включая критичный баг + JSON рефакторинг)  
-**Дата завершения:** 18 октября 2025  
+**Фактическое время:** 3 дня (включая критичный баг)  
 **Зависимости:** ЭТАП 1, ЭТАП 3 завершены
 
 ---
@@ -26,8 +25,7 @@
 - [x] Wireframe toggle (W key) работает
 - [x] ImGui debug overlay добавлен
 - [x] **Multi-instance поддержка (4+ инстансов)**
-- [x] **State persistence (zoom, rotation, wireframe сохраняются)** ✅ ИСПРАВЛЕНО
-- [x] **JSON сериализация GUI state** ✅ Масштабируемая архитектура
+- [x] **State persistence (zoom, rotation сохраняются)** ✅ ИСПРАВЛЕНО
 
 ---
 
@@ -451,51 +449,7 @@ struct GUIState {
 
 ---
 
-## 🔧 РЕФАКТОРИНГ: JSON Serialization (18 октября 2025)
-
-### Проблема
-Каждый новый GUI параметр требовал изменений в 6 местах (~20 строк кода). Wireframe toggle не сохранялся.
-
-### Решение: JSON-based State Management
-
-**Архитектура:**
-```cpp
-struct GUIState {
-    nlohmann::json toJson() const {
-        return {
-            {"version", 1},
-            {"camera", {zoom, position, rotation}},
-            {"visual", {wireframe}}
-        };
-    }
-    
-    void fromJson(const nlohmann::json& j) {
-        // Auto defaults для backward compatibility
-    }
-};
-```
-
-**Преимущества:**
-- ✅ Добавить параметр: 3 места, ~6 строк (было: 6 мест, ~20 строк)
-- ✅ Automatic backward compatibility через defaults
-- ✅ Версионирование для будущих миграций
-- ✅ Читаемый debug output
-- ✅ Логическая группировка параметров
-
-**Файлы изменены:**
-- `controller.h` - GUIState с toJson/fromJson методами
-- `controller.cpp` - JSON сериализация в setState/getState
-- `gui_manager.h/cpp` - добавлен wireframe параметр
-- `plug_view.cpp` - передача wireframe в save/restore
-
-**Тестирование:**
-1. Toggle wireframe (W) → Закрыть GUI → Открыть → ✅ Сохранён
-2. Сохранить проект → Закрыть DAW → Открыть → ✅ Всё восстановлено
-3. Старые проекты → ✅ Работают с defaults
-
----
-
-**Дата начала:** 15 октября 2025  
-**Дата завершения:** 18 октября 2025  
-**Затраченное время:** 3.5 дня  
-**Заметки:** Критичный баг с multi-instance (12+ часов) + JSON рефакторинг. Архитектура готова к масштабированию.
+**Дата начала:** _________  
+**Дата завершения:** _________  
+**Затраченное время:** _________  
+**Заметки:**

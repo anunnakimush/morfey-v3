@@ -1,100 +1,111 @@
 # 📋 MORFEY V3 - TODO INDEX
 
 **Дата создания:** 16 октября 2025  
-**Версия:** 1.0
+**Версия:** 2.0 - Feature Flags + Micro-Tasks  
+**Последнее обновление:** 18 октября 2025
+
+---
+
+## �️ НОВЫЙ ПОДХОД К РАЗРАБОТКЕ
+
+**Проблема:** Каждое нововведение ломало существующий код, приходилось тратить время на откат.
+
+**Решение:** Комбинация Feature Flags + Micro-Tasks
+
+### ✅ Feature Flags
+```cmake
+option(MORFEY_ENABLE_FFT "Enable FFT" OFF)  # v0.2
+option(MORFEY_ENABLE_STROKE_SYSTEM "Enable Strokes" OFF)  # v0.3
+option(MORFEY_ENABLE_PRESET_SYSTEM "Enable Presets" OFF)  # v0.4
+```
+
+**Преимущества:**
+- v0.1 всегда стабилен (все флаги OFF)
+- Можно тестировать новые фичи без риска
+- Легкий откат: `set(FLAG OFF)` и пересборка
+
+### 🧩 Micro-Tasks
+Большие этапы разбиты на задачи по 1-2 часа:
+- Каждая задача независима
+- Можно тестировать после каждой
+- Легко откатить отдельную задачу
 
 ---
 
 ## 📊 ОБЩИЙ ПРОГРЕСС
 
-```
-Этапы завершены: 4/11 (36%)
-Задачи выполнены: 166/~200 (83%)
+**Текущая версия:** v0.1 (Stable Baseline) ✅  
+**Следующая версия:** v0.2 (FFT Visualization) - 0/8 micro-tasks
 
-[████████████████░░░░] 83%
-```
-
-**Статус проекта:** ✅ Stage 4 FULLY Complete - VST3 GUI + JSON State Management  
-**Текущий этап:** ЭТАП 4 полностью завершён (включая JSON рефакторинг) ✓  
-**Следующий этап:** ЭТАП 5 (FFT Visualization) - начинаем!
+Подробный прогресс: [PROGRESS.md](PROGRESS.md)
 
 ---
 
-## 🗺️ КАРТА ЭТАПОВ
+## 🗺️ КАРТА ВЕРСИЙ
 
-| # | Этап | Статус | Задач | Файл |
-|---|------|--------|-------|------|
-| 1 | Настройка проекта и VST3 каркас | ✅ Завершено | 22/23 | [01_project_setup.md](01_project_setup.md) |
-| 2 | DSP модули и Audio Engine | ✅ Завершено | 32/35 | [02_dsp_modules.md](02_dsp_modules.md) |
-| 3 | GUI Foundation (Standalone) | ✅ Завершено + Улучшено | 21/18 | [03_gui_foundation.md](03_gui_foundation.md) |
-| 4 | VST3 + Native Windows OpenGL | ✅ Завершено + JSON | 15/12 | [04_vst3_gui_integration.md](04_vst3_gui_integration.md) |
-| 5 | FFT анализ и визуализация | 🔄 В процессе | 0/15 | [05_fft_visualization.md](05_fft_visualization.md) |
-| 6 | Stroke System и рисование | ⏳ Ожидает | 0/18 | [06_stroke_system.md](06_stroke_system.md) |
-| 7 | Предустановленные кисти | ⏳ Ожидает | 0/16 | [07_brush_presets.md](07_brush_presets.md) |
-| 8 | Layer 2 & 3 навигация | ⏳ Ожидает | 0/20 | [08_layer_navigation.md](08_layer_navigation.md) |
-| 9 | Preset System | ⏳ Ожидает | 0/14 | [09_preset_system.md](09_preset_system.md) |
-| 10 | Оптимизация и профилирование | ⏳ Ожидает | 0/18 | [10_optimization.md](10_optimization.md) |
-| 11 | Финализация и тестирование | ⏳ Ожидает | 0/15 | [11_finalization.md](11_finalization.md) |
-| 💡 | Идеи для будущих версий | 📝 Планирование | - | [99_future_ideas.md](99_future_ideas.md) |
+| Ver | Название | Статус | Micro-Tasks | Feature Flag |
+|-----|----------|--------|-------------|--------------|
+| 0.1 | Stable Baseline | ✅ Complete | - | All OFF |
+| 0.2 | FFT Visualization | ⏳ Not Started | 0/8 | `MORFEY_ENABLE_FFT` |
+| 0.3 | Stroke System | ⏳ Planned | 0/?? | `MORFEY_ENABLE_STROKE_SYSTEM` |
+| 0.4 | Layer Navigation | ⏳ Planned | 0/?? | - |
+| 0.5 | Preset System | ⏳ Planned | 0/?? | `MORFEY_ENABLE_PRESET_SYSTEM` |
+| 1.0 | Release | ⏳ Planned | 0/?? | All ON |
 
-**Легенда статусов:**
-- ⏳ Ожидает - Not Started
-- 🔄 В процессе - In Progress
-- ✅ Завершено - Completed
-- ❌ Заблокировано - Blocked
+---
+
+## 📚 НОВАЯ СТРУКТУРА TODO
+
+### Старый подход (проблемный):
+```
+05_fft_visualization.md  ← 1 большой файл, 15 задач, 3-4 дня
+```
+
+### Новый подход (безопасный):
+```
+05_fft_visualization/
+  00_overview.md           ← Обзор цели
+  05a_fftw3_integration.md ← 1h, изолированный тест
+  05b_fft_analyzer_class.md ← 2h, standalone класс
+  05c_audio_integration.md  ← 2h, первое касание к plugin
+  05d_thread_safe_data.md   ← 2h, lock-free передача
+  05e_imgui_debug.md        ← 1h, debug визуализация
+  05f_point_rendering.md    ← 2h, простой рендеринг
+  05g_star_shaders.md       ← 2h, красивые шейдеры
+  05h_optimization.md       ← 2h, профилирование
+```
+
+**Преимущества:**
+- Каждая задача 1-2 часа
+- Легко тестировать после каждой
+- Легко откатить без потери всей работы
+- Понятный прогресс (3/8 вместо "в процессе")
+
+---
+
+## 🚀 БЫСТРЫЙ СТАРТ
+
+### Сборка Stable v0.1 (без новых фич)
+```bash
+cmake --preset=stable
+cmake --build --preset=stable
+```
+
+### Сборка Development v0.2 (с FFT)
+```bash
+cmake --preset=dev-fft
+cmake --build --preset=dev-fft
+```
+
+### Начать работу над FFT
+1. Читай `todo/05_fft_visualization/00_overview.md`
+2. Начни с `05a_fftw3_integration.md`
+3. После каждой задачи обновляй `todo/PROGRESS.md`
+4. Если что-то не работает → откат и попробуй снова
 
 ---
 
 ## 🎯 КРИТИЧЕСКИЙ ПУТЬ
-
-Этапы должны выполняться в следующем порядке для минимизации рисков:
-
-```
-ЭТАП 1 (Фундамент) ✅ ЗАВЕРШЁН
-    ↓
-ЭТАП 2 (DSP Engine) ✅ ЗАВЕРШЁН (3 итерации качества, 18 багов исправлено)
-    ↓
-ЭТАП 3 (GUI Foundation) ✅ ЗАВЕРШЁН + Улучшения (MSAA, Wireframe, Hot-reload)
-    ↓
-ЭТАП 4 (VST3+GUI Integration) ✅ ЗАВЕРШЁН
-    │   • MorfeyPlugView + GUIManager
-    │   • GLFW child window embedding
-    │   • Mouse drag rotation + wheel zoom
-    │   • Shader loading from VST3 bundle
-    │   • ImGui debug overlay
-    ↓
-ЭТАП 5 (FFT Visualization) ← [СЛЕДУЮЩИЙ - Сфера реагирует на музыку!]
-    ↓
-ЭТАП 6 (Stroke System)
-    ↓
-ЭТАПЫ 7-9 (Brush-Audio Mapping, Layers, Presets)
-    ↓
-ЭТАПЫ 10-11 (Optimization, Finalization)
-```
-
----
-
-## 🎉 ЭТАП 4 ЗАВЕРШЁН - VST3 GUI Integration
-
-### Достижения
-- ✅ MorfeyPlugView (IPlugView interface)
-- ✅ GUIManager с полным 3D рендерингом
-- ✅ GLFW child window embedding (SetParent на Windows)
-- ✅ SetTimer 60 FPS render loop (16ms)
-- ✅ SphereRenderer в VST3 контексте
-- ✅ Shader loading из VST3 bundle (Resources/)
-- ✅ Mouse drag rotation (GLFW callbacks)
-- ✅ Mouse wheel zoom
-- ✅ Wireframe toggle (W key)
-- ✅ ImGui debug overlay (FPS, zoom, controls)
-- ✅ Протестировано в DAW
-
-### Технические детали
-- **Child window**: SetParent + WS_CHILD style
-- **Render timer**: Windows SetTimer callback (не блокирует audio)
-- **Shader path**: Dynamic GetModuleFileName → ../Resources/shaders
-- **Mouse input**: GLFW callbacks (не VST3 onKeyDown - не работает в DAW)
-- **ImGui**: Minimal debug overlay (без слайдеров - концепт через brush)
 
 ### Уроки
 1. VST3 keyboard events не работают в большинстве DAWs

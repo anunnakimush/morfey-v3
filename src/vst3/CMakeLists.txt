@@ -25,8 +25,6 @@ set(sources
     # Engine
     ${CMAKE_SOURCE_DIR}/src/engine/module_graph.cpp
     ${CMAKE_SOURCE_DIR}/src/engine/audio_engine.cpp
-    # Analysis
-    ${CMAKE_SOURCE_DIR}/src/analysis/fft_analyzer.cpp
     # Utils
     ${CMAKE_SOURCE_DIR}/src/utils/logger.cpp
     # GUI
@@ -35,6 +33,8 @@ set(sources
     ${CMAKE_SOURCE_DIR}/src/gui/layer_manager.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/windows_opengl_window.cpp
     ${IMGUI_SOURCES}
+    # TODO Stage 5: Add fft_analyzer.cpp when implemented
+    # ${CMAKE_SOURCE_DIR}/src/analysis/fft_analyzer.cpp
 )
 
 # VST3 плагин
@@ -54,7 +54,6 @@ target_link_libraries(${target} PRIVATE
     glad_gl_core_33
     glm
     spdlog
-    FFTW3::fftw3f  # FFTW3 float precision library from vcpkg
     opengl32
     winmm  # For timeBeginPeriod/timeEndPeriod
 )
@@ -71,12 +70,4 @@ add_custom_command(TARGET ${target} POST_BUILD
         "${CMAKE_SOURCE_DIR}/resources/shaders/sphere.frag"
         "$<TARGET_FILE_DIR:${target}>/../Resources/shaders/"
     COMMENT "Copying shaders to VST3 bundle Resources"
-)
-
-# Copy FFTW3 DLL to VST3 bundle
-add_custom_command(TARGET ${target} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_SOURCE_DIR}/third_party/vcpkg_tool/installed/x64-windows/bin/fftw3f.dll"
-        "$<TARGET_FILE_DIR:${target}>/"
-    COMMENT "Copying FFTW3 DLL to VST3 bundle"
 )
